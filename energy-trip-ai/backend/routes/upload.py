@@ -1,53 +1,27 @@
-"""
-File upload route — absolute imports only.
-"""
-
+"""POST /api/upload - store a CSV and return a summary of the cleaned 1-minute series."""
 import os
-import sys
 import uuid
-import shutil
 
-BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if BACKEND_DIR not in sys.path:
-    sys.path.insert(0, BACKEND_DIR)
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from utils.logger import get_logger
+import config
+from services.preprocessor import preprocess, read_csv_any, summary
 
 router = APIRouter()
-logger = get_logger(__name__)
-
-UPLOAD_DIR = os.path.join(BACKEND_DIR, "uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+MAX_BYTES = 50 * 1024 * 1024
 
 
-@router.post("/upload")
-async def upload_csv(file: UploadFile = File(...)):
-    """Accept a CSV upload, save it, return session_id."""
-
-    if not file.filename.endswith('.csv'):
-        raise HTTPException(status_code=400, detail="Only CSV files are accepted.")
-
-    session_id = str(uuid.uuid4())[:8]
-    save_path  = os.path.join(UPLOAD_DIR, f"{session_id}_{file.filename}")
-
+@router.post("/api/upload")
+async def upload(file: UploadFile = File(...)):
+    raw = await file.read()
+    if len(raw) > MAX_BYTES:
+        raise HTTPException(413, "file larger than 50 MB")
     try:
-        with open(save_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-
-        with open(save_path, 'r', errors='ignore') as f:
-            row_count = sum(1 for _ in f) - 1
-
-        logger.info(f"Uploaded: {file.filename} -> {save_path} ({row_count} rows)")
-
-        return {
-            "success":        True,
-            "session_id":     session_id,
-            "filename":       file.filename,
-            "saved_path":     save_path,
-            "estimated_rows": row_count
-        }
-
+        df = preprocess(read_csv_any(raw))
     except Exception as e:
-        logger.error(f"Upload failed: {e}")
-        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
+        raise HTTPException(400, f"could not parse CSV: {e}")
+    os.makedirs(config.UPLOAD_DIR, exist_ok=True)
+    file_id = uuid.uuid4().hex
+    with open(os.path.join(config.UPLOAD_DIR, f"{file_id}.csv"), "wb") as f:
+        f.write(raw)
+    return {"file_id": file_id, "filename": file.filename, **summary(df)}

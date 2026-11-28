@@ -1,87 +1,49 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Energy Trip AI — Upload</title>
-    <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EnergyTripAI · Analyze</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body class="upload-page">
-
-    <header>
-        <div class="logo">⚡ EnergyTripAI</div>
-        <nav>
-            <a href="index.html" class="active">Upload</a>
-            <a href="dashboard.html">Dashboard</a>
-        </nav>
-    </header>
-
-    <main class="upload-container">
-        <div class="upload-card">
-            <h1>Early Power Trip Prediction</h1>
-            <p class="subtitle">Upload your appliance power CSV and configure your electrical parameters to get AI-powered trip predictions.</p>
-
-            <!-- File Upload Zone -->
-            <div class="drop-zone" id="dropZone">
-                <div class="drop-icon">📂</div>
-                <p>Drag & drop your CSV file here, or click to browse</p>
-                <p class="hint">Supported format: UK-DALE or any CSV with timestamp + power columns</p>
-                <input type="file" id="fileInput" accept=".csv" hidden />
-            </div>
-            <div id="fileInfo" class="file-info hidden"></div>
-
-            <!-- Configuration Panel -->
-            <div class="config-panel">
-                <div class="config-row">
-                    <div class="config-field">
-                        <label for="breakerRating">Breaker Rating (Amps)</label>
-                        <input type="number" id="breakerRating" value="15" min="1" max="400" step="0.5" />
-                    </div>
-                    <div class="config-field">
-                        <label for="voltage">System Voltage (V)</label>
-                        <input type="number" id="voltage" value="230" min="100" max="480" />
-                    </div>
-                </div>
-
-                <div class="config-row">
-                    <div class="config-field">
-                        <label for="locationType">Location Type</label>
-                        <select id="locationType">
-                            <option value="home">🏠 Home</option>
-                            <option value="office">🏢 Office</option>
-                            <option value="hospital">🏥 Hospital</option>
-                            <option value="factory">🏭 Factory</option>
-                            <option value="school">🏫 School</option>
-                        </select>
-                    </div>
-                    <div class="config-field">
-                        <label for="resampleFreq">Resample Frequency</label>
-                        <select id="resampleFreq">
-                            <option value="1s">1 second</option>
-                            <option value="5s" selected>5 seconds</option>
-                            <option value="10s">10 seconds</option>
-                            <option value="30s">30 seconds</option>
-                            <option value="1T">1 minute</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="config-row">
-                    <div class="config-field">
-                        <label for="forecastSteps">Forecast Steps (future timesteps)</label>
-                        <input type="number" id="forecastSteps" value="10" min="1" max="100" />
-                    </div>
-                </div>
-            </div>
-
-            <button class="btn-analyze" id="analyzeBtn" disabled>
-                ⚡ Analyze Power Data
-            </button>
-
-            <div id="uploadStatus" class="status-msg hidden"></div>
-        </div>
-    </main>
-
-    <script src="script.js"></script>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">⚡</span> EnergyTripAI</div>
+  <div class="tag">Early breaker-trip prediction</div>
+</header>
+<main class="narrow">
+  <section class="card">
+    <h1>Analyze household power data</h1>
+    <p class="muted">Upload a CSV with a <code>timestamp</code> column (Unix seconds or date-time) and a
+      <code>power</code> column in watts. Optional appliance columns (e.g. <code>kitchen</code>, <code>laundry</code>,
+      <code>heater_ac</code>) enable fault ranking. The raw UCI household file format also works.</p>
+    <form id="analyze-form">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".csv,.txt" required>
+        <span id="file-label">Choose a CSV file or drop it here</span>
+      </label>
+      <div class="grid3">
+        <label>Breaker rating (A)<input type="number" id="breaker" value="15" min="1" step="0.5"></label>
+        <label>Voltage (V)<input type="number" id="voltage" value="230" min="1" step="1"></label>
+        <label>Location type
+          <select id="location">
+            <option value="residential">Residential (warn at 80 %)</option>
+            <option value="commercial">Commercial (warn at 85 %)</option>
+            <option value="industrial">Industrial (warn at 90 %)</option>
+          </select>
+        </label>
+      </div>
+      <p class="muted small">P<sub>max</sub> = V × I = <b id="pmax">3450</b> W · P<sub>warn</sub> = <b id="pwarn">2760</b> W</p>
+      <button type="submit" id="go">Analyze Power Data</button>
+      <p id="status" class="status"></p>
+    </form>
+  </section>
+  <section class="card muted small">
+    <b>How it works.</b> The last 60 minutes feed an LSTM that forecasts the next 10 minutes; a bidirectional
+    LSTM with attention classifies the next 10 minutes as Normal, Warning or Trip; SHAP explains the decision;
+    sub-meter data ranks the appliances driving the load; a 0–100 stability score summarises the risk.
+  </section>
+</main>
+<script src="script.js"></script>
 </body>
 </html>
