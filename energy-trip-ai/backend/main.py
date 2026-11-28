@@ -1,54 +1,33 @@
-"""
-FastAPI application entry point.
-Uses absolute imports — compatible with uvicorn running from backend/ directory.
-"""
+"""EnergyTripAI API.
 
-import sys
+    cd energy-trip-ai/backend && uvicorn main:app --port 8000
+    # dashboard: http://localhost:8000/   (API docs: http://localhost:8000/docs)
+"""
 import os
+import sys
 
-# Ensure backend/ is on the path so absolute imports work
-BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
-if BACKEND_DIR not in sys.path:
-    sys.path.insert(0, BACKEND_DIR)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi import FastAPI  # noqa: E402
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-# Absolute imports (no leading dots)
-from routes.upload import router as upload_router
-from routes.predict import router as predict_router
-from utils.logger import get_logger
+import config  # noqa: E402
+from routes.predict import router as predict_router  # noqa: E402
+from routes.upload import router as upload_router  # noqa: E402
 
-logger = get_logger(__name__)
+app = FastAPI(title="EnergyTripAI", version="2.0",
+              description="Early power-trip prediction: LSTM forecaster + Bi-LSTM-attention classifier.")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(upload_router)
+app.include_router(predict_router)
 
-app = FastAPI(
-    title="Energy Trip Prediction System",
-    description="AI-powered early power trip and appliance fault prediction",
-    version="1.0.0"
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-app.include_router(upload_router, prefix="/api", tags=["Upload"])
-app.include_router(predict_router, prefix="/api", tags=["Predict"])
-
-# Serve frontend static files if folder exists
-frontend_path = os.path.join(os.path.dirname(BACKEND_DIR), "frontend")
-if os.path.exists(frontend_path):
-    app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")
 
 @app.get("/health")
-def health_check():
-    return {"status": "ok", "service": "Energy Trip Prediction API"}
+def health():
+    models = {m: os.path.exists(os.path.join(config.MODEL_DIR, f"{m}.pt")) for m in ("forecaster", "classifier")}
+    return {"status": "ok" if all(models.values()) else "models missing", "models": models}
 
-if __name__ == "__main__":
-    import uvicorn
-    logger.info("Starting Energy Trip Prediction API...")
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+
+if os.path.isdir(config.FRONTEND_DIR):
+    app.mount("/", StaticFiles(directory=config.FRONTEND_DIR, html=True), name="frontend")
