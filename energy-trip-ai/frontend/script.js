@@ -138,7 +138,7 @@ function initDashboard() {
     new Chart(document.getElementById("shap"), {
       type: "bar",
       data: { labels: feats.map((d) => d.feature), datasets: [{ label: `SHAP towards "${ex.class}"`,
-        data: feats.map((d) => d.shap), backgroundColor: feats.map((d) => (d.shap >= 0 ? COLORS.Trip : COLORS.Normal)) }] },
+        data: feats.map((d) => d.shap), backgroundColor: feats.map((d) => (d.shap >= 0 ? COLORS.accent : COLORS.grey)) }] },
       options: { ...base, indexAxis: "y" },
     });
     document.getElementById("shap-note").textContent =

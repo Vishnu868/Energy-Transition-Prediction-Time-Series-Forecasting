@@ -10,6 +10,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
@@ -123,7 +124,7 @@ def fig_forecast_examples():
     for a, ds in zip(ax, ("opsd_de", "uci_household")):
         ev = np.load(f"outputs/{ds}/eval_arrays.npz")
         y, origins = ev["y"], ev["origins"]
-        idx = pd.to_datetime(ev["index"], utc=True)
+        idx = load_dataset(ds).index
         k0 = 70 if ds == "opsd_de" else 60                      # one test week (7 consecutive days)
         sel = range(k0, k0 + 7)
         t = np.concatenate([np.arange(origins[i], origins[i] + 24) for i in sel])
@@ -176,7 +177,7 @@ def fig_model_comparison():
         a.set_xticks(x, [LABEL[k].replace("Seasonal naive", "S-naive").replace("TSO official forecast", "TSO")
                          for k in keys], rotation=20, fontsize=8.5)
         a.set_ylabel("MASE (lower is better)")
-        a.set_title(f"{DS[ds][0]}: scaled error (1 = in-sample seasonal naive)", loc="left")
+        a.set_title(f"{DS[ds][0]}: MASE (1 = seasonal naive, train)", loc="left")
     ax[0].legend(fontsize=8)
     save(fig, "model_comparison.png")
 
@@ -196,7 +197,7 @@ def fig_intervals():
                      fontsize=8.5)
         a.set_ylim(0.3, 1.02)
         a.set_ylabel("empirical coverage")
-        a.set_title(f"{DS[ds][0]}: day-ahead interval coverage (dashed = nominal)", loc="left")
+        a.set_title(f"{DS[ds][0]}: PI coverage (dashed = nominal)", loc="left")
     ax[0].legend(fontsize=8, loc="lower left")
     save(fig, "interval_coverage.png")
 
@@ -205,7 +206,7 @@ def fig_garch():
     ds = "opsd_de"
     g = np.load(f"outputs/{ds}/garch.npz")
     ev = np.load(f"outputs/{ds}/eval_arrays.npz")
-    idx = pd.to_datetime(ev["index"], utc=True)[int(ev["n_tr"]):]
+    idx = load_dataset(ds).index[int(ev["n_tr"]):]
     m = M(ds)["garch"]
     sl = slice(0, 24 * 60)
     fig, ax = plt.subplots(figsize=(11, 3.6))
@@ -236,6 +237,7 @@ def fig_ablation():
                    label=f"{var}: day-ahead")
         a.set_xscale("log")
         a.set_xticks([12, 24, 48, 72, 168], ["12", "24", "48", "72", "168"])
+        a.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         a.set_xlabel("look-back window (hours)")
         a.set_ylabel("RMSE (GW)" if ds == "opsd_de" else "RMSE (kW)")
         a.set_title(f"{DS[ds][0]}: LSTM window ablation", loc="left")
@@ -247,7 +249,7 @@ def fig_monthly():
     ds = "opsd_de"
     ev = np.load(f"outputs/{ds}/eval_arrays.npz")
     origins, Yday = ev["origins"], ev["Yday"]
-    idx = pd.to_datetime(ev["index"], utc=True)
+    idx = load_dataset(ds).index
     month = idx[origins].strftime("%Y-%m")
     fig, ax = plt.subplots(figsize=(11, 3.6))
     m = M(ds)
@@ -261,9 +263,9 @@ def fig_monthly():
     ax.axvspan("2020-03", "2020-05", color="#ec4647", alpha=0.08, lw=0)
     ax.text("2020-03", ax.get_ylim()[1] * 0.95, " COVID-19 lockdown", fontsize=8.5, color="#a33", va="top")
     ax.set_ylabel("day-ahead MAPE (%)")
-    ax.set_title("Germany: monthly day-ahead MAPE over the test period", loc="left")
+    ax.set_title("Germany: monthly day-ahead MAPE over the test period", loc="left", pad=24)
     ax.tick_params(axis="x", rotation=45)
-    ax.legend(fontsize=8.5, ncol=4)
+    ax.legend(fontsize=8.5, ncol=4, loc="lower left", bbox_to_anchor=(0, 1.0))
     save(fig, "monthly_error.png")
 
 

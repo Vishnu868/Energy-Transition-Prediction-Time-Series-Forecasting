@@ -76,7 +76,7 @@ def main():
         truth = y[o:o + steps]
         E["lstm"].append(truth - recursive_lstm(models, y, idx, o, steps))
         E["sarima"].append(truth - sarima.forecast_origins(y, idx, [o], steps)[0][0])
-        E["snaive168"].append(truth - np.tile(y[o - 168:o], args.days))
+        E["snaive168"].append(truth - np.resize(y[o - 168:o], steps))
     E = {k: np.array(v) for k, v in E.items()}
     back = {k: {"MAE": float(np.mean(np.abs(e))), "RMSE": float(np.sqrt(np.mean(e ** 2))),
                 "MAPE": float(100 * np.mean(np.abs(e) / np.stack([y[o:o + steps] for o in origins]))),
@@ -88,7 +88,7 @@ def main():
     end = len(y)
     fut_idx = pd.date_range(idx[-1] + pd.Timedelta(hours=1), periods=steps, freq="h")
     fc = {"lstm": recursive_lstm(models, y, idx, end, steps),
-          "snaive168": np.tile(y[-168:], args.days)}
+          "snaive168": np.resize(y[-168:], steps)}
     m_s, iv_s = sarima.forecast_origins(np.concatenate([y, [0]]), idx, [end], steps)
     fc["sarima"] = m_s[0]
     out = {"times": [str(t) for t in fut_idx], "unit": meta["unit"], "backtest_weekly_origins": int(len(origins)),

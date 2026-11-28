@@ -24,9 +24,9 @@ def test_p_limits_and_states():
 def test_future_max_and_labels_look_ahead():
     p = np.array([0, 0, 0, 5000, 0, 0, 0, 0], float)
     fm = future_max(p, 2)
-    assert fm[1] == 0 and fm[2] == 5000 and fm[3] == 0 and np.isnan(fm[-1])
+    assert fm[0] == 0 and fm[1] == 5000 and fm[2] == 5000 and fm[3] == 0 and np.isnan(fm[-1])
     lab = make_labels(p, 3450, 2760, horizon=2)
-    assert lab[1] == 0 and lab[2] == 2 and np.isnan(lab[-1])
+    assert lab[0] == 0 and lab[1] == 2 and lab[3] == 0 and np.isnan(lab[-1])
 
 
 def test_preprocess_unix_and_uci_formats():
